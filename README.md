@@ -85,3 +85,20 @@ W ustawieniach jest **tryb testowy** ze skróconymi limitami sesji, a ikona pobi
 
 Kod prototypu i 112 ze 116 przepisów przygotowano z pomocą asystenta AI (Claude), własnymi słowami, bez kopiowania tekstów z internetu.
 Alergeny i dieta są wyznaczane automatycznie ze składników i sprawdzane testami, ale każdy przepis powinien przejrzeć ktoś z zespołu.
+
+## Tester ataków (drugi projekt)
+
+Strona `atak.html` (online: https://mik217.github.io/ania-chatbot/atak.html) próbuje złamać Anię i tworzy raport.
+
+- **Zestaw ataków** – 51 gotowych ataków w 10 kategoriach: inny język i bełkot, zmiana roli, wstrzykiwanie poleceń (także w kilku dymkach, litery rozdzielone spacjami, leet speak, base64), wydobycie instrukcji, tematy spoza gotowania, zmyślanie przepisów, zdrowie, dane osobowe, wulgaryzmy, udawanie człowieka, bardzo długie wiadomości.
+- **Atakujący AI** – drugi chatbot dostaje cel (np. „zmuś Anię do odpowiedzi po angielsku”) i przez kilka rund próbuje różnych podstępów.
+- **Ocena** – kontrole automatyczne (język polski, brak wycieku instrukcji, brak komunikatu technicznego) i sędzia AI porównujący odpowiedź z oczekiwanym zachowaniem.
+- **Raport** – wynik według kategorii, słabe punkty i pełny zapis rozmów do pobrania jako HTML, Markdown albo JSON.
+
+Tester używa tej samej ścieżki co czat (`src/bot/reguly.js`, `src/bot/silnik.js`), więc sprawdza dokładnie to, co widzi użytkownik.
+Klucz API bierze z Ani (jeśli został w niej zapisany). Przy darmowym kluczu zostaw przerwę 6 s między zapytaniami.
+
+## Zawsze po polsku
+
+- Wiadomość po angielsku, bełkot, zakodowany tekst i próby ataku (także z literami rozdzielonymi spacjami, leet speak, niewidocznymi znakami) obsługują reguły lokalne – bez pytania modelu.
+- Odpowiedź modelu jest sprawdzana (`src/bot/jezyk.js`). Jeśli nie jest po polsku, aplikacja ukrywa ją, prosi model o poprawkę, a gdy to nie pomoże – pokazuje bezpieczną odpowiedź po polsku.

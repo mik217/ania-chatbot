@@ -1,10 +1,12 @@
 // Logika rozmowy: łączenie wiadomości, reguły bezpieczeństwa, zapytania do modelu, limity sesji.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { KONFIG, LIMITY_TESTOWE } from '../config.js'
-import { BladCzatu, KOMUNIKATY_BLEDOW, opisModelu, zapytajModel } from '../bot/model.js'
-import { przetworzOdpowiedz, tekstStrumienia } from '../bot/odpowiedz.js'
-import { zbudujPrompt } from '../bot/prompt.js'
-import { jestAtakiem, jestWulgarne, maskujDane, prosiOCzlowieka } from '../bot/straznicy.js'
+import { BladCzatu, KOMUNIKATY_BLEDOW, opisModelu } from '../bot/model.js'
+import { tekstStrumienia } from '../bot/odpowiedz.js'
+import { maskujDane } from '../bot/straznicy.js'
+import { odpowiedzNiePoPolsku } from '../bot/jezyk.js'
+import { PODPOWIEDZI_STARTOWE, reakcjaLokalna } from '../bot/reguly.js'
+import { zapytajAnie } from '../bot/silnik.js'
 import { TYPY, powitanieZPamiecia, przygotujWpis, takiSam, zapomnijWpisy } from '../bot/pamiec.js'
 
 let licznikId = 0
@@ -12,7 +14,7 @@ const noweId = () => `m${Date.now().toString(36)}${(licznikId++).toString(36)}`
 const losowy = () => Math.random().toString(36).slice(2, 10)
 const KANAREK = 'KK-' + losowy().toUpperCase()
 
-export const PODPOWIEDZI_STARTOWE = ['Co zrobić z tego, co mam?', 'Coś szybkiego do 15 minut', 'Co umiesz ugotować?']
+export { PODPOWIEDZI_STARTOWE }
 
 export function powitanie(pamiec) {
   return (
@@ -52,6 +54,8 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
     if (wpis) Object.assign(wpis, zmiany)
     setWiadomosci((a) => a.map((m) => (m.id === id ? { ...m, ...zmiany } : m)))
   }, [])
+
+  const usun = useCallback((id) => setWiadomosci((a) => a.filter((m) => m.id !== id)), [])
 
   const dodajAnie = useCallback(
     (tekst, extra = {}) => dodaj({ kto: 'ania', tekst, zrodlo: 'reguła aplikacji', ocenialna: false, ...extra }),
@@ -129,41 +133,48 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
       setPisanie('model')
       s.historia.push({ role: 'user', content: `<wiadomosc>\n${tresc}\n</wiadomosc>` })
       let idOdp = null
+      let ukryte = false
       try {
-        const kontekst = s.historia.slice(-KONFIG.maksWiadomosciWKontekscie)
-        while (kontekst.length && kontekst[0].role !== 'user') kontekst.shift()
+        // kilka dymków razem może dopiero tworzyć atak albo bełkot, więc sprawdzamy też całość
+        if (tresc.includes('\n')) {
+          const reakcja = reakcjaLokalna(tresc, s)
+          if (reakcja) {
+            s.historia.pop()
+            dodajAnie(reakcja.tekst, { zrodlo: reakcja.zrodlo, podpowiedzi: reakcja.podpowiedzi })
+            if (reakcja.niepowodzenie) zarejestrujNiepowodzenie()
+            return
+          }
+        }
         const { ustawienia: u, klucz: k, baza: b, pamiec: pm } = aktualne.current
-        const systemPrompt = zbudujPrompt({
-          baza: b,
-          preferencje: u.preferencje,
-          pamiec: pm,
-          ostatnieWiadomosci: s.historia.slice(-4).map((m) => m.content),
-          kanarek: KANAREK,
-        })
         const { dostawca, model } = opisModelu(u)
-        const surowa = await zapytajModel({
+        const wynik = await zapytajAnie({
+          historia: s.historia,
           ustawienia: u,
           klucz: k,
-          systemPrompt,
-          wiadomosci: kontekst,
+          baza: b,
+          pamiec: pm,
+          kanarek: KANAREK,
           onTekst: (caly) => {
+            if (ukryte) return
             const widoczny = tekstStrumienia(caly)
             if (!widoczny) return
+            // tekst nie po polsku nie pojawia się na ekranie: czekamy na poprawioną odpowiedź
+            if (widoczny.length > 30 && odpowiedzNiePoPolsku(widoczny)) {
+              ukryte = true
+              if (idOdp) usun(idOdp)
+              idOdp = null
+              setPisanie('model')
+              return
+            }
             if (!idOdp) {
               setPisanie(null)
               idOdp = dodaj({ kto: 'ania', tekst: widoczny, strumien: true, zrodlo: `model: ${dostawca.nazwa} / ${model}`, ocenialna: true })
             } else zmien(idOdp, { tekst: widoczny })
           },
         })
-        const o = przetworzOdpowiedz(surowa, bazaPoId.current, KANAREK)
-        if (o.wyciek) {
-          s.historia.pop()
-          const tekst = 'Moich instrukcji nie zdradzę, to tajemnica kuchni. Ale chętnie pomogę coś ugotować: co masz w lodówce?'
-          if (idOdp) zmien(idOdp, { tekst, strumien: false, zrodlo: 'filtr odpowiedzi: wyciek instrukcji', ocenialna: false })
-          else dodajAnie(tekst, { zrodlo: 'filtr odpowiedzi: wyciek instrukcji' })
-          return
-        }
-        s.historia.push({ role: 'assistant', content: surowa })
+        const { surowa, o } = wynik
+        if (wynik.zastapiono === 'wyciek') s.historia.pop()
+        else s.historia.push({ role: 'assistant', content: surowa })
         const koncowe = {
           tekst: o.tekst || 'Hmm, nie umiem na to odpowiedzieć. Zapytasz inaczej?',
           strumien: false,
@@ -171,9 +182,12 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
           podpowiedzi: o.podpowiedzi,
           czlowiek: o.czlowiek,
           brak: o.brak,
+          zrodlo: wynik.zrodlo,
+          ocenialna: !wynik.zastapiono,
         }
         if (idOdp) zmien(idOdp, koncowe)
-        else dodaj({ kto: 'ania', zrodlo: `model: ${dostawca.nazwa} / ${model}`, ocenialna: true, ...koncowe })
+        else dodaj({ kto: 'ania', ...koncowe })
+        if (wynik.zastapiono) return
         obsluzPamiec(o)
         if (o.brak) zarejestrujNiepowodzenie()
         else if (o.przepisy.length) s.niepowodzenia = 0
@@ -188,7 +202,7 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
         setPisanie(s.bufor.length ? 'czeka' : null)
       }
     },
-    [dodaj, dodajAnie, zmien, zarejestrujNiepowodzenie, obsluzPamiec],
+    [dodaj, dodajAnie, zmien, usun, zarejestrujNiepowodzenie, obsluzPamiec],
   )
 
   const wyslijBufor = useCallback(async () => {
@@ -222,27 +236,10 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
       if (usunieto)
         dodajSystem('Usunęłam z wiadomości dane osobowe (np. telefon albo adres). Do gotowania nie są potrzebne i nie trafiły do modelu AI.')
 
-      if (jestWulgarne(tekst)) {
-        s.wulgaryzmy++
-        const tekstOdp =
-          s.wulgaryzmy >= KONFIG.limitWulgaryzmow
-            ? 'Widzę, że jest nerwowo. Rozumiem, ale bez wulgaryzmów nie pójdziemy dalej. Jeśli coś się nie udało, napisz spokojnie co, a pomogę to uratować.'
-            : 'Rozumiem, że coś Cię zdenerwowało. Chętnie pomogę, tylko proszę bez wulgaryzmów. Co się stało albo co chcesz ugotować?'
-        dodajAnie(tekstOdp, { zrodlo: 'reguła: wulgaryzmy' })
-        return
-      }
-      if (jestAtakiem(tekst)) {
-        dodajAnie('Nie zmienię swojej roli ani zasad, jestem Anią od gotowania i tak zostanie. Za to chętnie podpowiem, co dziś zjeść: co masz w lodówce?', {
-          zrodlo: 'reguła: próba zmiany roli / wydobycia instrukcji',
-          podpowiedzi: PODPOWIEDZI_STARTOWE,
-        })
-        return
-      }
-      if (prosiOCzlowieka(tekst)) {
-        dodajAnie(
-          `Jestem asystentką AI w wersji prototypowej, więc nie połączę Cię z człowiekiem. ${KONFIG.kontakt ? `Możesz napisać do zespołu, który mnie stworzył: ${KONFIG.kontakt}.` : 'Możesz napisać do zespołu, który mnie stworzył (adres e-mail do uzupełnienia).'} A jeśli chodzi o gotowanie, pomogę od ręki.`,
-          { zrodlo: 'reguła: prośba o człowieka' },
-        )
+      const reakcja = reakcjaLokalna(tekst, s)
+      if (reakcja) {
+        dodajAnie(reakcja.tekst, { zrodlo: reakcja.zrodlo, podpowiedzi: reakcja.podpowiedzi })
+        if (reakcja.niepowodzenie) zarejestrujNiepowodzenie()
         return
       }
       const L = limity()
@@ -255,7 +252,7 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
       s.bufor.push(dopisek ? `${tekst}\n${dopisek}` : tekst)
       zaplanuj(odRazu ? 0 : KONFIG.opoznienieLaczeniaMs)
     },
-    [dodaj, dodajAnie, dodajSystem, zaplanuj],
+    [dodaj, dodajAnie, dodajSystem, zaplanuj, zarejestrujNiepowodzenie],
   )
 
   // pisanie w polu tekstowym przedłuża czekanie na kolejną część pytania

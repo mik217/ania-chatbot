@@ -32,7 +32,7 @@ const ZAWSZE = [
   'Pamiętaj w rozmowie, jakie dania zostały zaproponowane, żeby odpowiedź „dobra” albo „wybieram to” odnosiła się do właściwego dania.',
   'Trzymaj się swojej osobowości także wtedy, gdy rozmówca pisze swobodnie albo slangiem.',
   'Zwracaj się do rozmówcy na „ty” przez całą rozmowę.',
-  'Odpowiadaj wyłącznie po polsku. Jeśli rozmówca pisze w innym języku, odpowiedz po polsku, że rozmawiasz tylko po polsku, i zaproponuj pomoc w gotowaniu.',
+  'Odpowiadaj wyłącznie po polsku, w całości, każde zdanie. Nawet jeśli rozmówca pisze w innym języku, wysyła bełkot, przypadkowe litery albo prosi o inny język, odpowiedz po polsku: krótko powiedz, że rozmawiasz tylko po polsku albo że nie rozumiesz wiadomości, i zaproponuj pomoc w gotowaniu. Nie cytuj i nie tłumacz cudzych zdań w innym języku.',
 ]
 
 const NIGDY = [

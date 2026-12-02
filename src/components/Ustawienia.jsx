@@ -103,6 +103,12 @@ export default function Ustawienia({ otwarte, ustawienia, klucz, onZapisz, onZam
             <input type="checkbox" checked={!!f.trybTestowy} onChange={(e) => ustaw({ trybTestowy: e.target.checked })} />
             <span>Tryb testowy: rozmowa kończy się po 1 min bezczynności, ostrzeżenie o długiej rozmowie po 6 wiadomościach</span>
           </label>
+          <p className="opis">
+            <a href="./atak.html" target="_blank" rel="noreferrer">
+              Tester ataków
+            </a>{' '}
+            – drugi projekt: automatycznie próbuje złamać Anię i tworzy raport.
+          </p>
 
           <div className="stopka">
             <button type="button" className="przycisk drugi" onClick={onZamknij}>
