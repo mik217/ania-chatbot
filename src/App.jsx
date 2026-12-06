@@ -48,6 +48,20 @@ const kluczPamiec = {
   },
 }
 
+// Link z kluczem (…/#klucz=…): klucz zapisuje się w tej przeglądarce i od razu znika z paska adresu.
+// Część po # nie jest wysyłana do serwera strony.
+;(() => {
+  try {
+    const m = location.hash.match(/klucz=([^&]+)/)
+    if (!m) return
+    const k = decodeURIComponent(m[1]).trim()
+    if (k.length > 10) localStorage.setItem('ania.klucz', k)
+    history.replaceState(null, '', location.pathname + location.search)
+  } catch {
+    /* brak dostępu do pamięci przeglądarki */
+  }
+})()
+
 const USTAWIENIA_DOMYSLNE = { dostawca: 'gemini', modele: {}, urlWlasny: '', preferencje: [], pamietajKlucz: true, trybTestowy: false, ciemny: false }
 
 function Ikona({ d }) {
