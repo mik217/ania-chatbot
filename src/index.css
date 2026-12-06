@@ -1196,3 +1196,4 @@ dialog.arkusz::backdrop {
   color: var(--akcent);
   font-weight: 700;
 }
+.link-z-kluczem { margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }

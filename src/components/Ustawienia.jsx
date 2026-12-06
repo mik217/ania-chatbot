@@ -91,6 +91,7 @@ export default function Ustawienia({ otwarte, ustawienia, klucz, onZapisz, onZam
               Zapomnij klucz
             </button>
           )}
+          {f.klucz && <LinkZKluczem klucz={f.klucz} dostawca={f.dostawca} />}
 
           <h4>Wygląd</h4>
           <label className="wybor">
@@ -121,5 +122,29 @@ export default function Ustawienia({ otwarte, ustawienia, klucz, onZapisz, onZam
         </form>
       )}
     </dialog>
+  )
+}
+
+// Link do Ani z wbudowanym kluczem: kto go otworzy, może od razu rozmawiać, bez wpisywania klucza.
+function LinkZKluczem({ klucz, dostawca }) {
+  const [skopiowano, setSkopiowano] = useState(false)
+  const link =
+    location.origin + location.pathname.replace(/[^/]*$/, '') + '#klucz=' + encodeURIComponent(klucz.trim()) + (dostawca && dostawca !== 'gemini' ? '&dostawca=' + dostawca : '')
+  const kopiuj = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      window.prompt('Skopiuj link:', link)
+    }
+    setSkopiowano(true)
+    setTimeout(() => setSkopiowano(false), 2500)
+  }
+  return (
+    <div className="link-z-kluczem">
+      <button type="button" className="przycisk drugi" onClick={kopiuj}>
+        {skopiowano ? 'Skopiowano!' : 'Kopiuj link z kluczem'}
+      </button>
+      <p className="opis">Link otwiera Anię od razu gotową do rozmowy, bez wpisywania klucza. Wyślij go tylko zaufanej osobie: korzysta z Twojego limitu.</p>
+    </div>
   )
 }

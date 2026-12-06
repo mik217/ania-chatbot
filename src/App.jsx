@@ -56,6 +56,8 @@ const kluczPamiec = {
     if (!m) return
     const k = decodeURIComponent(m[1]).trim()
     if (k.length > 10) localStorage.setItem('ania.klucz', k)
+    const d = location.hash.match(/dostawca=([a-z]+)/)
+    if (d) localStorage.setItem('ania.ustawienia', JSON.stringify({ ...JSON.parse(localStorage.getItem('ania.ustawienia') || '{}'), dostawca: d[1] }))
     history.replaceState(null, '', location.pathname + location.search)
   } catch {
     /* brak dostępu do pamięci przeglądarki */
