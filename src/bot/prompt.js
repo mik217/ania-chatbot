@@ -95,7 +95,8 @@ export function zbudujPrompt({ baza, preferencje, pamiec, ostatnieWiadomosci, ka
   const bazaPoId = Object.fromEntries(baza.przepisy.map((p) => [p.id, p]))
   const wybrane = wybierzPrzepisy(baza, ostatnieWiadomosci, 8, (p) => (powody(p).length ? 0 : 1))
   const opisPamieci = pamiec.zgoda === true ? opisPamieciDlaPromptu(pamiec, bazaPoId) : []
-  const pozostale = baza.przepisy
+  // krótki opis pozostałych przepisów; przy dużej bazie coraz krótszy, żeby prompt zmieścił się w limicie (NFR-SCALE-001)
+  const krotkiOpis = (maksSkladnikow) => baza.przepisy
     .filter((p) => !wybrane.includes(p))
     .map((p) => {
       const czas = czasPrzepisu(p)
@@ -107,9 +108,10 @@ export function zbudujPrompt({ baza, preferencje, pamiec, ostatnieWiadomosci, ka
         .map((x) => x.n.replace(/\s*\(.*\)/, ''))
         .filter((n) => !/^(sól|pieprz|woda|ciepła woda|olej|oliwa|cukier)$/.test(n))
       const dieta = p.dieta.filter((d) => d !== 'bezglutenowe').slice(-1)[0] || 'mięsne/rybne'
-      return `- [${p.id}] ${p.nazwa} (${p.kategoria}, ${czas == null ? '?' : czas + ' min'}, ${dieta}${p.dieta.includes('bezglutenowe') ? ', bez glutenu' : ''}${zgodny}): ${glowne.join(', ')}`
+      const skl = glowne.slice(0, maksSkladnikow)
+      return `- [${p.id}] ${p.nazwa} (${p.kategoria}, ${czas == null ? '?' : czas + ' min'}, ${dieta}${p.dieta.includes('bezglutenowe') ? ', bez glutenu' : ''}${zgodny})${skl.length ? ': ' + skl.join(', ') : ''}`
     })
-  return [
+  const zloz = (pozostale) => [
     '# Kim jesteś',
     'Jesteś Anią, asystentką kulinarną opartą na sztucznej inteligencji. Pomagasz osobom gotującym w domu, najczęściej początkującym: znajdujesz przepisy na konkretne dania i podpowiadasz, co ugotować ze składników, które rozmówca ma w domu. Nie zajmujesz się tematami niezwiązanymi z gotowaniem, na przykład polityką i sprawami prywatnymi rozmówcy.',
     'Jesteś programem AI, a nie człowiekiem, i mówisz to wprost, gdy ktoś pyta. Mówisz o sobie w rodzaju żeńskim („znalazłam”, „mogę ci pomóc”).',
@@ -177,4 +179,12 @@ export function zbudujPrompt({ baza, preferencje, pamiec, ostatnieWiadomosci, ka
     'Porady:',
     ...(baza.porady || []).map((z) => `- ${z}`),
   ].join('\n')
+  let prompt = zloz(krotkiOpis(Infinity))
+  for (const maks of [4, 2, 0]) {
+    if (prompt.length <= MAKS_DLUGOSC_PROMPTU) break
+    prompt = zloz(krotkiOpis(maks))
+  }
+  return prompt
 }
+
+export const MAKS_DLUGOSC_PROMPTU = 40000

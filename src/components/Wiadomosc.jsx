@@ -101,13 +101,20 @@ function PropozycjaPamieci({ m, onDecyzja, onPokazPamiec }) {
   )
 }
 
-export default function Wiadomosc({ m, bazaPoId, przepisy, onOcena, onPonow, onUstawienia, onNowa, onWyslij, onListaZakupow, onGotuj, start, onDecyzjaPamieci, onPokazPamiec, onZapiszKlucz }) {
+export default function Wiadomosc({ m, bazaPoId, przepisy, onOcena, onPonow, onUstawienia, onNowa, onWyslij, onListaZakupow, onGotuj, start, onDecyzjaPamieci, onPokazPamiec, onZapiszKlucz, onPrzedluz }) {
   if (m.kto === 'pamiec') return <PropozycjaPamieci m={m} onDecyzja={onDecyzjaPamieci} onPokazPamiec={onPokazPamiec} />
 
   if (m.kto === 'system')
     return (
       <div className="systemowa">
         {m.tekst}
+        {m.akcja === 'przedluz' && (
+          <div>
+            <button className="przycisk drugi maly" onClick={() => onPrzedluz(m.id)}>
+              Przedłuż rozmowę
+            </button>
+          </div>
+        )}
         {m.akcja === 'nowa-rozmowa' && (
           <div>
             <button className="przycisk drugi maly" onClick={onNowa}>

@@ -3,17 +3,18 @@
   --tlo-czatu: #fff8f1;
   --karta: #ffffff;
   --tekst: #2d2420;
-  --szary: #7b6e66;
+  --szary: #6f625a;
   --linia: #f0e2d4;
-  --akcent: #e4572e;
-  --akcent-ciemny: #c4431e;
+  --akcent: #b3401c;
+  --akcent-ciemny: #93330f;
   --akcent-jasny: #fde7de;
-  --zielony: #3b7d4f;
+  --zielony: #2f6e44;
   --zielony-jasny: #e5f2e8;
   --zolty: #ffd166;
   --blad: #fdeae5;
   --info: #f6ede3;
-  --dymek-ty: #e4572e;
+  --dymek-ty: #b3401c;
+  --na-akcencie: #ffffff;
   --cien: 0 6px 24px rgba(120, 70, 40, 0.08);
   color-scheme: light;
 }
@@ -31,7 +32,8 @@
   --zielony-jasny: #1f3326;
   --blad: #3d211a;
   --info: #2f2621;
-  --dymek-ty: #d9532c;
+  --dymek-ty: #f0714b;
+  --na-akcencie: #1c1714;
   --cien: 0 6px 24px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -160,7 +162,7 @@ button:disabled {
 .przelacznik[aria-pressed='true'] {
   background: var(--zielony);
   border-color: var(--zielony);
-  color: #fff;
+  color: var(--na-akcencie);
 }
 
 /* Czat */
@@ -216,7 +218,7 @@ button:disabled {
 }
 .ty .dymek {
   background: var(--dymek-ty);
-  color: #fff;
+  color: var(--na-akcencie);
   border-bottom-right-radius: 6px;
 }
 .pisze-teraz::after {
@@ -428,7 +430,7 @@ button:disabled {
 .przycisk {
   border: 1.5px solid var(--akcent);
   background: var(--akcent);
-  color: #fff;
+  color: var(--na-akcencie);
   border-radius: 12px;
   padding: 8px 14px;
   font-size: 14.5px;
@@ -520,7 +522,7 @@ button:disabled {
   border-radius: 50%;
   border: 0;
   background: var(--akcent);
-  color: #fff;
+  color: var(--na-akcencie);
   display: grid;
   place-items: center;
   flex: none;
@@ -994,7 +996,7 @@ dialog.arkusz::backdrop {
 }
 .minutnik-chip.dzwoni {
   background: var(--akcent);
-  color: #fff;
+  color: var(--na-akcencie);
   animation: pulsuj 0.8s infinite;
 }
 @keyframes pulsuj {
@@ -1197,3 +1199,15 @@ dialog.arkusz::backdrop {
   font-weight: 700;
 }
 .link-z-kluczem { margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+
+/* wąskie telefony: nagłówek mieści się w jednym wierszu, znaczek „AI · nie człowiek” zawsze widoczny */
+@media (max-width: 480px) {
+  .naglowek { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .ikona { width: 36px; }
+  .znaczek-ai .dlugie { display: none; }
+}
+@media (max-width: 370px) {
+  .znaczek-ai { white-space: normal; font-size: 11px; border-radius: 10px; }
+  .ikona { width: 32px; }
+  .naglowek { gap: 4px; padding-left: 8px; padding-right: 8px; }
+}

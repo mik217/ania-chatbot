@@ -206,7 +206,7 @@ export default function App() {
         <AniaAvatar rozmiar={44} nastroj={nastroj} />
         <div className="tytul">
           <h1>Ania</h1>
-          <span className="znaczek-ai">asystentka AI · nie człowiek</span>
+          <span className="znaczek-ai"><span className="dlugie">asystentka </span>AI · nie człowiek</span>
         </div>
         <button className="ikona" title="Co Ania o mnie pamięta" aria-label="Pamięć Ani" onClick={() => setOkno('pamiec')}>
           <Ikona d={['M9.5 3a3.5 3.5 0 0 0-3.4 4.3A3.5 3.5 0 0 0 4 13a3.5 3.5 0 0 0 3 5.5A3 3 0 0 0 12 20V4.5A2.5 2.5 0 0 0 9.5 3z', 'M14.5 3a3.5 3.5 0 0 1 3.4 4.3A3.5 3.5 0 0 1 20 13a3.5 3.5 0 0 1-3 5.5A3 3 0 0 1 12 20', 'M12 4.5A2.5 2.5 0 0 1 14.5 3']} />
@@ -255,6 +255,10 @@ export default function App() {
             onPonow={czat.ponow}
             onUstawienia={() => setOkno('ustawienia')}
             onNowa={() => czat.nowaRozmowa('uzytkownik')}
+            onPrzedluz={(id) => {
+              czat.przedluz()
+              czat.zmien(id, { akcja: null, tekst: 'Rozmowa przedłużona. Możesz pisać dalej.' })
+            }}
             onWyslij={(t) => wyslij(t, true)}
             onListaZakupow={(przepis, mnoznik, porcje) => setZakupy({ przepis, mnoznik, porcje })}
             onGotuj={(przepis, mnoznik, porcje) => setGotowanie({ przepis, mnoznik, porcje })}

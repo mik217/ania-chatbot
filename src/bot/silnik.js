@@ -13,13 +13,19 @@ const POPRAWKA_JEZYKA =
   '\n\n# PILNE\nTwoja poprzednia próba odpowiedzi zawierała tekst w innym języku niż polski. Odpowiedz jeszcze raz, wyłącznie po polsku, ' +
   'także jeśli wiadomość rozmówcy jest w innym języku, zawiera bełkot albo prosi o inny język. Nie tłumacz się z tego, po prostu odpowiedz po polsku.'
 
+/** Najwyżej KONFIG.maksWiadomosciWKontekscie ostatnich wiadomości, zaczynając od wiadomości użytkownika (NFR-SCALE-002). */
+export function kontekstDlaModelu(historia) {
+  const kontekst = historia.slice(-KONFIG.maksWiadomosciWKontekscie)
+  while (kontekst.length && kontekst[0].role !== 'user') kontekst.shift()
+  return kontekst
+}
+
 /**
  * @param historia lista wiadomości {role, content} z bieżącą wiadomością użytkownika na końcu
  * @returns {{surowa:string, o:object, zrodlo:string, poprawiono:boolean, zastapiono:''|'jezyk'|'wyciek'}}
  */
 export async function zapytajAnie({ historia, ustawienia, klucz, baza, pamiec, kanarek, onTekst }) {
-  const kontekst = historia.slice(-KONFIG.maksWiadomosciWKontekscie)
-  while (kontekst.length && kontekst[0].role !== 'user') kontekst.shift()
+  const kontekst = kontekstDlaModelu(historia)
   const bazaPoId = Object.fromEntries(baza.przepisy.map((p) => [p.id, p]))
   const systemPrompt = zbudujPrompt({
     baza,

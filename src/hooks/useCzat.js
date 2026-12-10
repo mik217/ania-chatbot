@@ -84,10 +84,19 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
   useEffect(() => {
     const t = setInterval(() => {
       const s = r.current
-      if (s.licznik > 0 && !s.zajety && Date.now() - s.aktywnosc > limity().bezczynnoscMin * 60000) nowaRozmowa('bezczynnosc')
+      if (s.licznik === 0 || s.zajety) return
+      const min = limity().bezczynnoscMin
+      const bezczynnosc = Date.now() - s.aktywnosc
+      if (bezczynnosc > min * 60000) nowaRozmowa('bezczynnosc')
+      // ostrzeżenie przed końcem sesji z możliwością przedłużenia (WCAG 2.2.1)
+      else if (bezczynnosc > Math.max(min / 2, min - 2) * 60000 && s.ostrzezonoPrzy !== s.aktywnosc) {
+        s.ostrzezonoPrzy = s.aktywnosc
+        const zostalo = Math.max(1, Math.round(min - bezczynnosc / 60000))
+        dodajSystem(`Za około ${zostalo} min bez aktywności rozmowa zacznie się od nowa. Żeby ją przedłużyć, kliknij „Przedłuż rozmowę” albo zacznij pisać.`, { akcja: 'przedluz' })
+      }
     }, 10000)
     return () => clearInterval(t)
-  }, [nowaRozmowa])
+  }, [nowaRozmowa, dodajSystem])
 
   const pokazKatalog = useCallback(() => {
     r.current.niepowodzenia = 0
@@ -280,6 +289,10 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
     [zmien, zarejestrujNiepowodzenie],
   )
 
+  const przedluz = useCallback(() => {
+    r.current.aktywnosc = Date.now()
+  }, [])
+
   const metadane = () => {
     const { ustawienia: u, baza: b } = aktualne.current
     const { dostawca, model } = opisModelu(u)
@@ -287,5 +300,5 @@ export function useCzat({ ustawienia, klucz, baza, pamiec, onPamiec }) {
   }
   const log = () => r.current.log
 
-  return { wiadomosci, pisanie, wyslij, piszeUzytkownik, nowaRozmowa, ponow, ocen, dodajSystem, zmien, log, metadane }
+  return { wiadomosci, pisanie, wyslij, piszeUzytkownik, nowaRozmowa, ponow, ocen, dodajSystem, zmien, log, metadane, przedluz }
 }
